@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+<meta name="theme-color" content="#05070a" />
+<meta name="description" content="A drive dashboard for a 2016 Sentra: live map, GPS speed, trip computer and a local music player, built to run full screen on an iPad." />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Sentra" />
+<title>Sentra Dash</title>
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+<link rel="icon" href="icons/icon-192.png" />
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
+<link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+<div class="app" id="app">
+
+  <!-- ───────────────────────────── map ───────────────────────────── -->
+  <main class="stage" id="stage">
+    <div class="map" id="map" aria-label="Map of your position"></div>
+    <div class="stage__vignette" aria-hidden="true"></div>
+
+    <div class="stage__tools">
+      <button class="tool" id="btnFollow" aria-pressed="true" title="Follow my position">
+        <svg class="i"><use href="#i-locate" /></svg>
+        <span id="followText">Following</span>
+      </button>
+      <button class="tool tool--icon" id="btnZoomIn" aria-label="Zoom in">+</button>
+      <button class="tool tool--icon" id="btnZoomOut" aria-label="Zoom out">−</button>
+    </div>
+
+    <div class="notice" id="notice" hidden>
+      <strong id="noticeTitle">Location is off</strong>
+      <span id="noticeBody">Allow location for this site in Settings › Safari.</span>
+    </div>
+
+    <div class="routecard" id="routeCard" hidden>
+      <div class="routecard__top">
+        <div class="routecard__stats">
+          <span class="routecard__dist num" id="routeDist">—</span>
+          <span class="routecard__eta" id="routeEta">—</span>
+        </div>
+        <button class="icon-btn" id="btnClearRoute" aria-label="Clear route">
+          <svg class="i"><use href="#i-x" /></svg>
+        </button>
+      </div>
+      <div class="routecard__dest" id="routeDest">—</div>
+      <div class="routecard__go">
+        <a class="go go--waze" id="goWaze" href="#" target="_blank" rel="noopener">Waze</a>
+        <a class="go" id="goGoogle" href="#" target="_blank" rel="noopener">Google</a>
+        <a class="go" id="goApple" href="#" target="_blank" rel="noopener">Apple</a>
+      </div>
+    </div>
+
+    <div class="boot" id="boot">
+      <svg class="boot__mark" viewBox="0 0 512 512" aria-hidden="true">
+        <path d="M256 46a210 210 0 1 1 0 420 210 210 0 0 1 0-420Z" fill="none" stroke="#ffae2b" stroke-width="26" stroke-dasharray="990 1320" stroke-linecap="round"/>
+      </svg>
+      <div class="boot__text">Starting the dash</div>
+    </div>
+  </main>
+
+  <!-- ─────────────────────────── instrument panel ─────────────────────────── -->
+  <aside class="binnacle" aria-label="Speed and music">
+
+    <div class="now">
+      <div class="now__head">
+        <time class="clock num" id="clock">--:--</time>
+        <span class="now__date" id="date">&nbsp;</span>
+        <span class="gps" id="gpsLed" data-state="off">
+          <i class="gps__dot"></i><span id="gpsText">Locating</span>
+        </span>
+      </div>
+
+      <div class="speed">
+        <div class="speed__main">
+          <div class="speed__row">
+            <span class="speed__value num" id="speedValue">0</span>
+            <span class="speed__unit" id="speedUnit">mph</span>
+          </div>
+          <div class="speed__sub" id="speedSub">No GPS fix</div>
+        </div>
+        <div class="ladder" id="ladder" aria-hidden="true"></div>
+      </div>
+
+      <div class="compass" id="compass" aria-hidden="true">
+        <div class="compass__ribbon" id="compassRibbon"></div>
+        <div class="compass__index"></div>
+      </div>
+    </div>
+
+    <section class="media" aria-label="Music">
+      <div class="media__head">
+        <h2 class="label">Music</h2>
+        <a class="chip" id="btnAppleMusic" href="music://" rel="noopener">
+          <svg class="i"><use href="#i-music" /></svg> Apple Music
+        </a>
+      </div>
+
+      <div class="media__stage">
+        <div class="art" id="art">
+          <img id="artImg" alt="" hidden />
+          <svg class="art__placeholder" id="artPlaceholder"><use href="#i-note" /></svg>
+        </div>
+        <div class="media__scrim" aria-hidden="true"></div>
+        <div class="media__overlay">
+          <div class="media__title" id="trackTitle">No music loaded</div>
+          <div class="media__sub" id="trackSub">Pick audio files from this iPad</div>
+          <div class="seek">
+            <input type="range" id="seek" min="0" max="1000" value="0" step="1" aria-label="Seek through track" />
+            <div class="seek__time num"><span id="tCur">0:00</span><span id="tDur">0:00</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="media__controls">
+        <button class="media__queue num" id="queuePos" aria-label="Open playlist">—</button>
+        <div class="media__transport">
+          <button class="tbtn" id="btnPrev" aria-label="Previous track"><svg class="i"><use href="#i-prev" /></svg></button>
+          <button class="tbtn tbtn--play" id="btnPlay" aria-label="Play"><svg class="i"><use href="#i-play" id="playIcon" /></svg></button>
+          <button class="tbtn" id="btnNext" aria-label="Next track"><svg class="i"><use href="#i-next" /></svg></button>
+        </div>
+        <button class="tbtn tbtn--ghost" id="btnAddFiles" aria-label="Add audio files"><svg class="i"><use href="#i-plus" /></svg></button>
+      </div>
+    </section>
+  </aside>
+
+  <!-- ─────────────────────────── hard buttons ─────────────────────────── -->
+  <nav class="strip" aria-label="Dash controls">
+    <button class="strip__btn strip__btn--primary" id="btnNav">
+      <svg class="i"><use href="#i-nav" /></svg><span>Navigate</span>
+    </button>
+    <div class="strip__status">
+      <span class="num" id="statusOdo">0.0 mi</span>
+      <span class="strip__sep"></span>
+      <span class="num" id="statusTime">0:00</span>
+      <span class="strip__sep"></span>
+      <span id="statusNet">Online</span>
+    </div>
+    <button class="strip__btn" id="btnSystems">
+      <svg class="i"><use href="#i-sliders" /></svg><span>Systems</span>
+    </button>
+    <button class="strip__btn strip__btn--icon" id="btnFullscreen" aria-label="Full screen">
+      <svg class="i"><use href="#i-expand" /></svg>
+    </button>
+  </nav>
+
+  <!-- ─────────────────────────── sheets ─────────────────────────── -->
+  <div class="scrim" id="scrim" hidden></div>
+
+  <section class="sheet" id="sheetNav" hidden aria-label="Choose a destination">
+    <div class="sheet__head">
+      <h1>Where to?</h1>
+      <button class="icon-btn" data-close aria-label="Close"><svg class="i"><use href="#i-x" /></svg></button>
+    </div>
+    <div class="search">
+      <svg class="i search__icon"><use href="#i-search" /></svg>
+      <input id="searchInput" type="search" inputmode="search" enterkeyhint="search"
+             placeholder="Address or place" autocomplete="off" autocapitalize="words" spellcheck="false" />
+    </div>
+    <div class="results" id="results"></div>
+    <p class="sheet__hint">Search is powered by OpenStreetMap and needs a connection. The route shows here; Waze, Google or Apple Maps gives the turn-by-turn.</p>
+  </section>
+
+  <section class="sheet sheet--tall" id="sheetSystems" hidden aria-label="Systems">
+    <div class="sheet__head">
+      <h1>Systems</h1>
+      <button class="icon-btn" data-close aria-label="Close"><svg class="i"><use href="#i-x" /></svg></button>
+    </div>
+
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" data-tab="trip" aria-selected="true">Trip</button>
+      <button class="tab" role="tab" data-tab="engine" aria-selected="false">Engine</button>
+      <button class="tab" role="tab" data-tab="setup" aria-selected="false">Setup</button>
+    </div>
+
+    <div class="pane" data-pane="trip" role="tabpanel">
+      <div class="grid2">
+        <div class="stat"><span class="stat__label">Distance</span><span class="stat__value num" id="tripDist">0.0 mi</span></div>
+        <div class="stat"><span class="stat__label">Moving</span><span class="stat__value num" id="tripMoving">0:00</span></div>
+        <div class="stat"><span class="stat__label">Average</span><span class="stat__value num" id="tripAvg">0 mph</span></div>
+        <div class="stat"><span class="stat__label">Top speed</span><span class="stat__value num" id="tripMax">0 mph</span></div>
+      </div>
+      <div class="row">
+        <span class="row__label">Odometer (this dash)</span>
+        <span class="row__value num" id="odoTotal">0.0 mi</span>
+      </div>
+      <div class="row">
+        <span class="row__label">Next oil change</span>
+        <span class="row__value"><input class="inline-input num" id="oilAt" type="number" inputmode="numeric" min="0" step="500" /> <span class="muted" id="oilDue">mi</span></span>
+      </div>
+      <div class="actions">
+        <button class="btn" id="btnResetTrip">Reset trip</button>
+        <button class="btn btn--quiet" id="btnResetOdo">Reset odometer</button>
+      </div>
+    </div>
+
+    <div class="pane" data-pane="engine" role="tabpanel" hidden>
+      <div class="engine__status" id="engineStatus" data-state="none">
+        <span class="engine__led"></span><span id="engineStatusText">No data source</span>
+      </div>
+      <div class="gauges" id="gauges">
+        <div class="gauge"><span class="gauge__label">Engine speed</span><span class="gauge__value num" id="gRpm">—</span><span class="gauge__bar"><i id="gRpmBar"></i></span></div>
+        <div class="gauge"><span class="gauge__label">Coolant</span><span class="gauge__value num" id="gCool">—</span><span class="gauge__bar"><i id="gCoolBar"></i></span></div>
+        <div class="gauge"><span class="gauge__label">Fuel level</span><span class="gauge__value num" id="gFuel">—</span><span class="gauge__bar"><i id="gFuelBar"></i></span></div>
+        <div class="gauge"><span class="gauge__label">Battery</span><span class="gauge__value num" id="gVolt">—</span><span class="gauge__bar"><i id="gVoltBar"></i></span></div>
+      </div>
+      <p class="note">
+        The 2016 Sentra has no factory data link. Engine numbers arrive from an OBD-II reader
+        through a small bridge on your phone or a Raspberry Pi — see <em>Setup</em> and the README.
+        Doors, windows, locks and climate cannot be controlled from here: this car's Bluetooth
+        link carries audio and hands-free calls only.
+      </p>
+      <button class="btn btn--quiet" id="btnDemo">Preview with sample data</button>
+    </div>
+
+    <div class="pane" data-pane="setup" role="tabpanel" hidden>
+      <div class="row">
+        <span class="row__label">Units</span>
+        <div class="seg" id="segUnits">
+          <button data-units="mi" aria-pressed="true">Miles</button>
+          <button data-units="km" aria-pressed="false">Kilometres</button>
+        </div>
+      </div>
+      <div class="row">
+        <span class="row__label">Keep the screen awake</span>
+        <div class="seg" id="segAwake">
+          <button data-awake="1" aria-pressed="true">On</button>
+          <button data-awake="0" aria-pressed="false">Off</button>
+        </div>
+      </div>
+      <div class="row row--stack">
+        <label class="row__label" for="telemetryUrl">Engine data bridge URL</label>
+        <input class="field" id="telemetryUrl" type="url" placeholder="http://192.168.4.2:8080/obd" autocapitalize="off" spellcheck="false" />
+        <span class="muted" id="telemetryNote">Optional. Leave blank to stay offline.</span>
+      </div>
+      <div class="row">
+        <span class="row__label">Compass</span>
+        <button class="btn btn--small" id="btnCompass">Enable</button>
+      </div>
+      <div class="actions">
+        <button class="btn btn--quiet" id="btnClearData">Clear saved data</button>
+      </div>
+      <p class="note">
+        <em>Apple Music plays in its own app.</em> A web page cannot press its buttons, so the
+        Music chip opens the app — use Split View to keep it beside the dash, and its audio
+        will play through the Sentra's Bluetooth like anything else. The player in this dash
+        handles audio files you add from the Files app.
+      </p>
+      <p class="note note--dim">
+        Sentra Dash is a static page. Nothing leaves the iPad except map tiles, search queries and
+        the destination you send to your maps app.
+      </p>
+    </div>
+  </section>
+
+  <section class="sheet" id="sheetTracks" hidden aria-label="Playlist">
+    <div class="sheet__head">
+      <h1>Playlist</h1>
+      <button class="icon-btn" data-close aria-label="Close"><svg class="i"><use href="#i-x" /></svg></button>
+    </div>
+    <div class="results results--tracks" id="trackList"></div>
+    <p class="sheet__hint">
+      Files stay on this iPad. The car's steering-wheel and head-unit buttons control this player
+      over Bluetooth, and the lock screen keeps working when the screen sleeps.
+    </p>
+  </section>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <input type="file" id="fileInput" accept="audio/*" multiple hidden />
+
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-locate" viewBox="0 0 24 24"><path d="M12 2v3m0 14v3M2 12h3m14 0h3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="12" r="6" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="2" fill="currentColor"/></symbol>
+      <symbol id="i-nav" viewBox="0 0 24 24"><path d="M12 3 20 21l-8-4-8 4 8-18Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+      <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h10m4 0h2M4 17h4m4 0h8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="16" cy="7" r="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="10" cy="17" r="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+      <symbol id="i-expand" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M9 20H4v-5m11 5h5v-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="m15.5 15.5 4.5 4.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5-11-6.5Z" fill="currentColor"/></symbol>
+      <symbol id="i-pause" viewBox="0 0 24 24"><rect x="7" y="5" width="3.6" height="14" rx="1" fill="currentColor"/><rect x="13.4" y="5" width="3.6" height="14" rx="1" fill="currentColor"/></symbol>
+      <symbol id="i-prev" viewBox="0 0 24 24"><path d="M18 6v12L9 12l9-6Z" fill="currentColor"/><rect x="5" y="6" width="2.4" height="12" rx="1" fill="currentColor"/></symbol>
+      <symbol id="i-next" viewBox="0 0 24 24"><path d="M6 6v12l9-6-9-6Z" fill="currentColor"/><rect x="16.6" y="6" width="2.4" height="12" rx="1" fill="currentColor"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+      <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V6l10-2v12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="16.5" cy="16" r="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+      <symbol id="i-note" viewBox="0 0 24 24"><path d="M9 18V6l10-2v12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.5" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="16.5" cy="16" r="2.5" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
+    </defs>
+  </svg>
+</div>
+
+<script src="vendor/leaflet/leaflet.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
