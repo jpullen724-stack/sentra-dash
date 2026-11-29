@@ -6,6 +6,8 @@ const DEFAULTS = {
   telemetryUrl: "",
   demo: false,
   oilAt: 0,
+  voiceURI: "",
+  voiceRate: 0.98,
 };
 
 let cache = null;

@@ -8,7 +8,7 @@ const RECENTS_KEY = "sentra.recents.v1";
 
 const $ = (id) => document.getElementById(id);
 
-export function createNav({ getFix, mapApi, getUnits }) {
+export function createNav({ getFix, mapApi, getUnits, onRoute }) {
   const sheet = $("sheetNav");
   const input = $("searchInput");
   const list = $("results");
@@ -19,6 +19,7 @@ export function createNav({ getFix, mapApi, getUnits }) {
   let items = [];
   let active = null;
   let routed = false;
+  let lastRoute = null;
 
   // ── results ────────────────────────────────────────────────────────────
   function clearList() {
@@ -180,7 +181,7 @@ export function createNav({ getFix, mapApi, getUnits }) {
   async function routeTo(origin, dest) {
     const url =
       `${OSRM}${origin.lon},${origin.lat};${dest.lon},${dest.lat}` +
-      "?overview=full&geometries=geojson&alternatives=false&steps=false";
+      "?overview=full&geometries=geojson&alternatives=false&steps=true";
     const ctl = new AbortController();
     const timerId = setTimeout(() => ctl.abort(), 9000);
     try {
@@ -189,10 +190,24 @@ export function createNav({ getFix, mapApi, getUnits }) {
       const data = await res.json();
       const r = data.routes?.[0];
       if (!r?.geometry?.coordinates?.length) throw new Error("no route");
+
+      const steps = (r.legs?.[0]?.steps || [])
+        .map((s) => ({
+          type: s.maneuver?.type || "turn",
+          modifier: s.maneuver?.modifier || "",
+          name: s.name || "",
+          exit: s.maneuver?.exit || null,
+          lat: s.maneuver?.location?.[1],
+          lon: s.maneuver?.location?.[0],
+          distance: s.distance || 0,
+        }))
+        .filter((s) => Number.isFinite(s.lat) && Number.isFinite(s.lon));
+
       return {
         latlngs: r.geometry.coordinates.map(([lon, lat]) => [lat, lon]),
         distance: r.distance,
         seconds: r.duration,
+        steps,
         approximate: false,
       };
     } catch {
@@ -234,12 +249,13 @@ export function createNav({ getFix, mapApi, getUnits }) {
     await draw(fix, dest);
   }
 
-  async function draw(fix, dest) {
+  async function draw(fix, dest, { fit = true } = {}) {
     routed = true;
     const route = await routeTo(fix, dest);
-    if (active !== dest) return;
+    if (active !== dest) return null;
+    lastRoute = route;
     mapApi.showRoute(route.latlngs);
-    mapApi.fitRoute(route.latlngs);
+    if (fit) mapApi.fitRoute(route.latlngs);
 
     const units = getUnits();
     $("routeDist").textContent = distShort(route.distance, units);
@@ -248,6 +264,15 @@ export function createNav({ getFix, mapApi, getUnits }) {
       ? `~${durationShort(route.seconds)} · arrive ${arrive}`
       : `${durationShort(route.seconds)} · arrive ${arrive}`;
     card.dataset.approx = route.approximate ? "1" : "0";
+
+    const startBtn = $("btnStart");
+    if (startBtn) {
+      startBtn.disabled = !route.steps?.length;
+      startBtn.textContent = route.steps?.length ? "Start guidance" : "No turn list";
+    }
+
+    onRoute?.(route);
+    return route;
   }
 
   // ── recents ────────────────────────────────────────────────────────────
@@ -274,6 +299,7 @@ export function createNav({ getFix, mapApi, getUnits }) {
   function clearRoute() {
     active = null;
     routed = false;
+    lastRoute = null;
     card.hidden = true;
     mapApi.clearRoute();
   }
@@ -292,9 +318,20 @@ export function createNav({ getFix, mapApi, getUnits }) {
     maybeRoute(fix) {
       if (active && !routed && fix) draw(fix, active);
     },
+    /** Recompute from where the car actually is, without moving the camera. */
+    reroute(fix) {
+      if (active && fix) draw(fix, active, { fit: false });
+    },
+    /** Mark the route as finished so a reroute does not restart it. */
+    finish() {
+      routed = true;
+    },
     clearRoute,
     get active() {
       return active;
+    },
+    get route() {
+      return lastRoute;
     },
   };
 }

@@ -24,6 +24,25 @@
     <div class="map" id="map" aria-label="Map of your position"></div>
     <div class="stage__vignette" aria-hidden="true"></div>
 
+    <div class="guide" id="guide" hidden>
+      <div class="guide__icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use id="guideIconUse" href="#i-turn-right" /></svg></div>
+      <div class="guide__body">
+        <div class="guide__line">
+          <span class="guide__dist num" id="guideDist">—</span>
+          <span class="guide__text" id="guideText">—</span>
+        </div>
+        <div class="guide__next num" id="guideNext"></div>
+      </div>
+      <div class="guide__actions">
+        <button class="icon-btn" id="btnMute" aria-label="Mute voice" aria-pressed="false">
+          <svg class="i"><use id="muteIcon" href="#i-volume" /></svg>
+        </button>
+        <button class="icon-btn" id="btnEndGuide" aria-label="End guidance">
+          <svg class="i"><use href="#i-x" /></svg>
+        </button>
+      </div>
+    </div>
+
     <div class="stage__tools">
       <button class="tool" id="btnFollow" aria-pressed="true" title="Follow my position">
         <svg class="i"><use href="#i-locate" /></svg>
@@ -49,6 +68,9 @@
         </button>
       </div>
       <div class="routecard__dest" id="routeDest">—</div>
+      <div class="routecard__go">
+        <button class="go go--start" id="btnStart">Start guidance</button>
+      </div>
       <div class="routecard__go">
         <a class="go go--waze" id="goWaze" href="#" target="_blank" rel="noopener">Waze</a>
         <a class="go" id="goGoogle" href="#" target="_blank" rel="noopener">Google</a>
@@ -238,6 +260,16 @@
         <input class="field" id="telemetryUrl" type="url" placeholder="http://192.168.4.2:8080/obd" autocapitalize="off" spellcheck="false" />
         <span class="muted" id="telemetryNote">Optional. Leave blank to stay offline.</span>
       </div>
+      <div class="row row--stack">
+        <label class="row__label" for="voiceSelect">Navigation voice</label>
+        <select class="field" id="voiceSelect">
+          <option value="">System default</option>
+        </select>
+        <div class="voice-line">
+          <span class="muted" id="voiceNote">Voices come from iPadOS. Add more in Settings › Accessibility › Spoken Content.</span>
+          <button class="btn btn--small" id="btnVoiceTest">Test</button>
+        </div>
+      </div>
       <div class="row">
         <span class="row__label">Compass</span>
         <button class="btn btn--small" id="btnCompass">Enable</button>
@@ -288,6 +320,14 @@
       <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
       <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V6l10-2v12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="16.5" cy="16" r="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
       <symbol id="i-note" viewBox="0 0 24 24"><path d="M9 18V6l10-2v12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.5" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="16.5" cy="16" r="2.5" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
+      <symbol id="i-turn-right" viewBox="0 0 24 24"><path d="M4 20v-7a4 4 0 0 1 4-4h12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><polyline points="15 4 20 9 15 14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-turn-left" viewBox="0 0 24 24"><path d="M20 20v-7a4 4 0 0 0-4-4H4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><polyline points="9 4 4 9 9 14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-straight" viewBox="0 0 24 24"><path d="M12 20V5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><polyline points="6 11 12 5 18 11" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-uturn" viewBox="0 0 24 24"><path d="M8 20V9a4 4 0 0 1 8 0v7" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><polyline points="12 4 16 8 20 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-roundabout" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3.4-6.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><polyline points="21 4 21 10 15 10" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="2" fill="currentColor"/></symbol>
+      <symbol id="i-arrive" viewBox="0 0 24 24"><path d="M5 21V4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M5 4h11l-2 4 2 4H5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></symbol>
+      <symbol id="i-volume" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4V5Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 6a9 9 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+      <symbol id="i-mute" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4V5Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m16 9 5 6m0-6-5 6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
     </defs>
   </svg>
 </div>

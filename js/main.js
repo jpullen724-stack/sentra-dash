@@ -6,6 +6,8 @@ import { createTrip } from "./trip.js";
 import { createNav } from "./nav.js";
 import { createMedia } from "./media.js";
 import { createTelemetry } from "./telemetry.js";
+import { createVoice } from "./voice.js";
+import { createGuide } from "./guide.js";
 import * as ui from "./ui.js";
 
 const $ = (id) => document.getElementById(id);
@@ -141,11 +143,94 @@ telemetry.configure({ url: boot.telemetryUrl, demo: boot.demo });
 
 /* ─────────────────────────── navigation ─────────────────────────── */
 
+const voice = createVoice({ getSettings: settings, save });
+
+const guide = createGuide({
+  getFix: () => lastFix,
+  voice,
+  getUnits: () => settings().units,
+  toast: ui.toast,
+  onUpdate: renderGuide,
+  onEnd: endGuidance,
+  onOffRoute: (fix) => {
+    ui.toast("Off route — recalculating");
+    nav.reroute(fix);
+  },
+});
+
 const nav = createNav({
   getFix: () => lastFix,
   mapApi,
   getUnits: () => settings().units,
+  onRoute: (route) => {
+    if (guide.active) guide.setRoute(route);
+  },
 });
+
+function renderGuide(g) {
+  const banner = $("guide");
+  if (!g) {
+    banner.hidden = true;
+    $("stage").classList.remove("is-guiding");
+    return;
+  }
+  $("stage").classList.add("is-guiding");
+  banner.hidden = false;
+  $("guideDist").textContent = g.distText;
+  $("guideText").textContent = g.text;
+  $("guideNext").textContent = g.next
+    ? `then ${g.next.distText} · ${g.next.text}`
+    : `${g.remainingText} · ${g.etaText} left`;
+  $("guideIconUse").setAttribute("href", `#i-${g.icon}`);
+}
+
+function startGuidance() {
+  const route = nav.route;
+  if (!route) return;
+  if (!guide.start(route)) return;
+  mapApi.setFollow(true);
+  setFollowUI(true);
+  ui.closeSheets();
+}
+
+function endGuidance(arrived) {
+  $("guide").hidden = true;
+  $("stage").classList.remove("is-guiding");
+  if (arrived) {
+    ui.toast("You have arrived");
+    nav.clearRoute();
+  }
+}
+
+function paintMute() {
+  $("btnMute").setAttribute("aria-pressed", String(voice.muted));
+  $("muteIcon").setAttribute("href", voice.muted ? "#i-mute" : "#i-volume");
+}
+
+function renderVoiceList() {
+  const sel = $("voiceSelect");
+  if (!sel) return;
+  const current = settings().voiceURI || "";
+  const list = voice.voices.filter((v) => v.lang.toLowerCase().startsWith("en")).slice(0, 24);
+  const pool = list.length ? list : voice.voices.slice(0, 24);
+  sel.replaceChildren();
+  const none = document.createElement("option");
+  none.value = "";
+  none.textContent = "System default";
+  sel.append(none);
+  for (const v of pool) {
+    const opt = document.createElement("option");
+    opt.value = v.voiceURI;
+    opt.textContent = `${v.name} — ${v.lang}`;
+    sel.append(opt);
+  }
+  sel.value = current;
+  $("voiceNote").textContent = voice.voices.length
+    ? `${voice.voices.length} voices on this iPad. Add more in Settings › Accessibility › Spoken Content.`
+    : "No voices yet — iPadOS may still be loading them.";
+}
+
+document.addEventListener("voice:voices", renderVoiceList);
 
 /* ─────────────────────────── gps ─────────────────────────── */
 
@@ -178,6 +263,7 @@ function handleFix(fix) {
   ui.setCompass(compassOn ? compassHeading ?? fix.heading : fix.heading);
 
   nav.maybeRoute(fix);
+  guide.update(fix);
 
   if (geoFixTimer) {
     clearTimeout(geoFixTimer);
@@ -269,6 +355,29 @@ $("btnCompass").addEventListener("click", async () => {
   }
 });
 
+$("btnStart").addEventListener("click", startGuidance);
+
+$("btnEndGuide").addEventListener("click", () => {
+  voice.stop();
+  guide.stop();
+  endGuidance(false);
+});
+
+$("btnMute").addEventListener("click", () => {
+  voice.toggleMuted();
+  paintMute();
+  if (!voice.muted) voice.say("Voice on.", null);
+});
+
+$("voiceSelect").addEventListener("change", (e) => {
+  save({ voiceURI: e.target.value });
+  voice.say("In 400 feet, turn right onto Main Street.");
+});
+
+$("btnVoiceTest").addEventListener("click", () => {
+  voice.say("In 400 feet, turn right onto Main Street, then you have arrived.");
+});
+
 $("btnDemo").addEventListener("click", () => {
   const next = !settings().demo;
   save({ demo: next });
@@ -334,6 +443,13 @@ $("btnClearData").addEventListener("click", async () => {
 
 renderTrip();
 if (boot.awake) ui.setWakeLock(true);
+
+renderVoiceList();
+paintMute();
+voice.loadPack();
+document.addEventListener("voice:pack", (e) => {
+  if (e.detail?.count) ui.toast(`Voice pack loaded · ${e.detail.count} clips`);
+});
 
 /* ─────────────────────────── housekeeping ─────────────────────────── */
 

@@ -1,4 +1,4 @@
-const VERSION = "sentra-v1";
+const VERSION = "sentra-v2";
 const TILE_CACHE = `${VERSION}-tiles`;
 const TILE_LIMIT = 900;
 
@@ -16,6 +16,8 @@ const SHELL = [
   "./js/trip.js",
   "./js/media.js",
   "./js/telemetry.js",
+  "./js/voice.js",
+  "./js/guide.js",
   "./js/ui.js",
   "./vendor/leaflet/leaflet.js",
   "./vendor/leaflet/leaflet.css",
