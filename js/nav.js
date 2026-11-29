@@ -268,7 +268,7 @@ export function createNav({ getFix, mapApi, getUnits, onRoute }) {
     const startBtn = $("btnStart");
     if (startBtn) {
       startBtn.disabled = !route.steps?.length;
-      startBtn.textContent = route.steps?.length ? "Start guidance" : "No turn list";
+      startBtn.textContent = route.steps?.length ? "Guidance in the dash" : "No turn list here";
     }
 
     onRoute?.(route);

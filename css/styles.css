@@ -1074,19 +1074,22 @@ svg.i { width: 20px; height: 20px; flex: none; }
 /* ───────────────────────────── route card extras ───────────────────────────── */
 
 .go--start {
-  height: 42px;
-  border-color: transparent;
-  background: var(--amber);
-  color: #14100a;
-  font-weight: 600;
-  font-size: 13.5px;
-}
-.go--start:hover { background: #ffbe52; }
-.go--start:disabled {
-  background: var(--amber-soft);
-  color: var(--steel);
+  height: 38px;
   border-color: var(--hair);
+  background: transparent;
+  color: var(--steel);
+  font-weight: 500;
+  font-size: 12.5px;
 }
+.go--start:hover { background: rgba(255, 255, 255, 0.05); color: var(--paper); }
+.go--start:disabled {
+  background: transparent;
+  color: var(--steel-dim);
+  border-color: var(--hair-soft);
+}
+
+.routecard__go--quiet { margin-top: 7px; }
+.routecard__go--quiet .go { border-color: var(--hair-soft); }
 
 /* ───────────────────────────── voice picker ───────────────────────────── */
 
